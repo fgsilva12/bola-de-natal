@@ -1,5 +1,7 @@
 # Bola de Natal
 
+**Português** | [English](README.en.md)
+
 Porta-retratos redondo para colocar dentro de uma bola de Natal transparente.
 Um ESP32-C3 com bateria mostra as fotos em um display redondo de 2,1", com efeitos de
 troca, e tem uma página própria para colocar as fotos pelo celular.
@@ -15,6 +17,7 @@ Testado na placa em dezembro de 2026.
 - Cria a própria rede Wi-Fi: não precisa de internet, roteador nem aplicativo.
 - Reduz e corta as fotos em círculo no celular, antes de enviar. Dá para arrastar e aproximar.
 - Guarda **cerca de 116 fotos** na memória de 4 MB.
+- Mostra ou apaga qualquer foto guardada, pela página.
 - 10 efeitos: troca direta, fusão, apaga e acende, círculo, cortina, persiana, deslizar, zoom,
   neve caindo e brilhos. A bola sorteia entre os marcados.
 - Ajusta tempo de cada foto, duração do efeito, brilho, ordem e rotação da imagem.
@@ -64,7 +67,8 @@ biblioteca de fora. A memória das fotos é formatada sozinha na primeira vez qu
    A senha de fábrica está em `src/config.h`. **Troque-a na página.**
 2. Conecte o celular nessa rede e abra `http://192.168.4.1`.
 3. Escolha as fotos, ajuste a posição e envie.
-4. Toque em **Desligar o Wi-Fi e começar**. Sem ninguém na página por 3 minutos, ele desliga sozinho.
+4. Para apagar uma foto, toque nela em **Fotos na bola** e depois em **Apagar foto**.
+5. Toque em **Desligar o Wi-Fi e começar**. Sem ninguém na página por 3 minutos, ele desliga sozinho.
 
 Para voltar à página, desligue e ligue a bola.
 

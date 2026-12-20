@@ -129,4 +129,8 @@ Botão BOOT da placa: um toque reabre o Wi-Fi; segurar 5 segundos volta o nome e
 - Inicialização do GC9B72: [MaliosDark/Arduino_GC9B72](https://github.com/MaliosDark/Arduino_GC9B72), a partir do projeto xboot.
 - Letras: Adafruit GFX.
 
-As licenças estão em [LICENCAS-DE-TERCEIROS.md](LICENCAS-DE-TERCEIROS.md).
+As licenças deles estão em [LICENCAS-DE-TERCEIROS.md](LICENCAS-DE-TERCEIROS.md).
+
+## Licença
+
+[MIT](LICENSE), © 2026 Flavio Silva (PP1FS). Pode usar, modificar e distribuir, mantendo o aviso de autoria.

@@ -132,4 +132,8 @@ default network name and password.
 - GC9B72 initialization: [MaliosDark/Arduino_GC9B72](https://github.com/MaliosDark/Arduino_GC9B72), based on the xboot project.
 - Font: Adafruit GFX.
 
-Licenses are in [LICENCAS-DE-TERCEIROS.md](LICENCAS-DE-TERCEIROS.md).
+Their licenses are in [LICENCAS-DE-TERCEIROS.md](LICENCAS-DE-TERCEIROS.md).
+
+## License
+
+[MIT](LICENSE), © 2026 Flavio Silva (PP1FS). You may use, modify and distribute it, as long as you keep the copyright notice.

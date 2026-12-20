@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bola de Natal</title>
+<style>
+:root{--fundo:#10261f;--painel:#193a2f;--linha:#3c6a5a;--texto:#f6f1e3;--suave:#c3d3c8;--ouro:#f2c14e;--perigo:#ffb3a6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:19px/1.5 system-ui,sans-serif;padding-bottom:110px}
+main,header{max-width:760px;margin:0 auto;padding:0 18px}
+header{padding-top:26px}
+h1{font:700 36px/1.1 Georgia,serif;margin:0}
+h2{font:700 25px/1.2 Georgia,serif;margin:0 0 14px}
+p{margin:0 0 14px}
+.suave{color:var(--suave)}
+section{background:var(--painel);border-radius:16px;padding:20px 18px;margin:20px 0}
+button,.botao{font:600 19px/1.2 system-ui,sans-serif;min-height:52px;padding:12px 20px;border-radius:12px;border:2px solid var(--linha);background:none;color:var(--texto);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.forte{background:var(--ouro);border-color:var(--ouro);color:#1d1a0e}
+.perigo{border-color:var(--perigo);color:var(--perigo)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,input:focus-visible+.botao{outline:3px solid #fff;outline-offset:3px}
+.largo{width:100%}
+.oculto{position:absolute;opacity:0;width:1px;height:1px}
+.barra{height:14px;border-radius:7px;background:var(--fundo);overflow:hidden;margin:16px 0 8px}
+.barra i{display:block;height:100%;width:0;background:var(--ouro)}
+/* cada foto e uma bolinha com a tampinha dourada */
+.bolas{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:26px 16px;margin:24px 0 4px}
+.bola{position:relative;text-align:center;min-width:0}
+.bola::before{content:"";display:block;width:26px;height:13px;margin:0 auto -2px;background:var(--ouro);border-radius:5px 5px 0 0}
+.bola img,.bola canvas{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:#000;border:2px solid var(--ouro)}
+.bola>button{padding:0;border:0;width:100%;border-radius:50%;min-height:0}
+.ajuste{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.ajuste canvas{touch-action:none;cursor:grab}
+.ajuste button{min-height:44px;padding:6px 14px;margin-top:4px}
+.ajuste input{width:100%;margin:10px 0 4px}
+.escolhida img{outline:4px solid #fff;outline-offset:2px}
+.acoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.acoes>*{flex:1 1 160px}
+.linha{display:flex;align-items:center;gap:12px;border-top:1px solid var(--linha);padding:8px 0}
+.linha label{flex:1;display:flex;align-items:center;gap:14px;min-height:48px;cursor:pointer}
+input[type=checkbox]{width:28px;height:28px;accent-color:var(--ouro);flex:none}
+input[type=range]{accent-color:var(--ouro);height:34px}
+.campo{display:block;margin-bottom:20px}
+.campo b{float:right;color:var(--ouro)}
+.campo input,.campo select{display:block;width:100%;margin-top:6px}
+.campo input:not([type=range]),select{font:inherit;min-height:52px;padding:8px 14px;border-radius:12px;border:2px solid var(--linha);background:var(--fundo);color:var(--texto)}
+#recado{position:fixed;left:0;right:0;bottom:0;padding:18px;background:var(--texto);color:#10261f;font-weight:600;text-align:center;transform:translateY(110%);transition:transform .2s}
+#recado.ver{transform:none}
+#recado.erro{background:#8c1d18;color:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#recado{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bola de Natal</h1>
+  <div class="barra"><i id="barra"></i></div>
+  <p id="espaco">Lendo a memória…</p>
+</header>
+<main>
+<section>
+  <h2>Colocar fotos</h2>
+  <input type="file" id="arquivos" class="oculto" accept="image/*" multiple>
+  <label for="arquivos" class="botao forte largo" id="escolher">Escolher fotos</label>
+  <p class="suave" id="dica" style="margin:14px 0 0">As fotos são reduzidas aqui no aparelho antes de ir para a bola. Se o botão não abrir a galeria, abra <strong>http://192.168.4.1</strong> no Chrome ou no Safari.</p>
+  <div id="preparar" hidden>
+    <p style="margin:18px 0 0">Arraste a foto para acertar a posição. O controle abaixo dela aproxima.</p>
+    <div class="bolas ajuste" id="novas"></div>
+    <div class="acoes">
+      <button class="forte" id="enviar"></button>
+      <button id="desistir">Desistir</button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Fotos na bola</h2>
+  <p class="suave" id="vazia" hidden>Nenhuma foto ainda.</p>
+  <p class="suave" id="toque" hidden>Toque em uma foto para mostrar ou apagar.</p>
+  <div class="bolas" id="guardadas"></div>
+  <div class="acoes" id="acoes" hidden>
+    <button id="mostrar">Mostrar na bola</button>
+    <button class="perigo" id="apagar">Apagar foto</button>
+  </div>
+</section>
+
+<section>
+  <h2>Efeitos de troca</h2>
+  <p class="suave">A bola sorteia entre os marcados.</p>
+  <div id="efeitos"></div>
+</section>
+
+<section>
+  <h2>Apresentação</h2>
+  <label class="campo">Tempo de cada foto <b id="tempoV"></b>
+    <input type="range" id="tempo" min="3" max="120" step="1"></label>
+  <label class="campo">Duração do efeito <b id="duracaoV"></b>
+    <input type="range" id="duracao" min="500" max="4000" step="100"></label>
+  <label class="campo">Brilho <b id="brilhoV"></b>
+    <input type="range" id="brilho" min="5" max="100" step="5"></label>
+  <label class="campo">Ordem
+    <select id="aleatoria"><option value="0">Na ordem em que entraram</option><option value="1">Sorteada</option></select></label>
+  <label class="campo" style="margin:0">Girar a imagem
+    <select id="rotacao"><option value="0">Sem girar</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></label>
+</section>
+
+<section>
+  <h2>Wi-Fi da bola</h2>
+  <form id="wifi">
+    <label class="campo">Nome da rede <input id="nome" maxlength="31" autocomplete="off" required></label>
+    <label class="campo">Senha nova <input id="senha" type="password" minlength="8" maxlength="63" autocomplete="new-password" placeholder="Em branco, continua a atual"></label>
+    <button class="largo">Salvar Wi-Fi</button>
+  </form>
+</section>
+
+<section>
+  <h2>Terminou?</h2>
+  <p>O Wi-Fi desliga para poupar a bateria e as fotos começam a passar. Para voltar aqui, desligue e ligue a bola.</p>
+  <button class="forte largo" id="terminar">Desligar o Wi-Fi e começar</button>
+</section>
+</main>
+<div id="recado" role="status" aria-live="polite"></div>
+
+<script>
+// A ordem e a mesma de "enum Efeito" em src/efeitos.h
+const EFEITOS=['Troca direta','Fusão','Apaga e acende','Círculo','Cortina','Persiana','Deslizar','Zoom','Neve caindo','Brilhos'];
+const LADO=360, QUALIDADE=.8, MEDIA=23000;
+const $=id=>document.getElementById(id);
+let estado={fotos:[]}, novas=[], escolhida=0, ocupado=false, relogio;
+
+function recado(texto,erro){
+  $('recado').textContent=texto;
+  $('recado').className='ver'+(erro?' erro':'');
+  clearTimeout(relogio);
+  relogio=setTimeout(()=>$('recado').className='',erro?6000:2500);
+}
+async function pedir(rota,dados){
+  let r;
+  try{ r=await fetch(rota,dados&&{method:'POST',body:dados}); }
+  catch{ throw Error('A bola não respondeu. Confira se o Wi-Fi dela está conectado.'); }
+  if(!r.ok) throw Error(await r.text());
+  return r;
+}
+const tentar=f=>async(...a)=>{ try{ await f(...a); }catch(e){ recado(e.message,true); } };
+const form=o=>new URLSearchParams(o);
+
+// ---------- estado ----------
+async function ler(){
+  estado=await (await pedir('/api/estado')).json();
+  const n=estado.fotos.length, livre=Math.max(0,estado.total-estado.usado-80000);
+  // com poucas fotos guardadas usa a media medida em testes
+  const media=n<5?MEDIA:Math.max(10000,estado.usado/n), cabem=Math.floor(livre/media);
+  $('barra').style.width=Math.min(100,estado.usado/estado.total*100)+'%';
+  $('espaco').textContent=(n==1?'1 foto guardada':n+' fotos guardadas')+(cabem?`, cabem mais umas ${cabem}`:', memória cheia');
+  estado.cabem=cabem;
+  if(!estado.fotos.includes(escolhida)) escolhida=0;
+  desenharGuardadas();
+  for(const c of ['tempo','duracao','brilho','rotacao','aleatoria']) $(c).value=estado[c];
+  if(document.activeElement!==$('nome')) $('nome').value=estado.nome;
+  EFEITOS.forEach((_,i)=>$('fx'+i).checked=estado.efeitos>>i&1);
+  valores();
+}
+function desenharGuardadas(){
+  const g=$('guardadas'), tem=new Map([...g.children].map(e=>[+e.dataset.n,e]));
+  for(const [n,e] of tem) if(!estado.fotos.includes(n)) e.remove();
+  estado.fotos.forEach((n,i)=>{
+    let e=tem.get(n);
+    if(!e){
+      e=document.createElement('div');
+      e.className='bola'; e.dataset.n=n;
+      e.innerHTML=`<button><img loading="lazy" src="/api/foto?n=${n}"></button>`;
+      e.firstChild.onclick=()=>{ escolhida=escolhida==n?0:n; marcar(); };
+      g.append(e);
+    }
+    e.querySelector('img').alt='Foto '+(i+1);
+  });
+  marcar();
+}
+function marcar(){
+  for(const e of $('guardadas').children){
+    const sim=+e.dataset.n==escolhida;
+    e.classList.toggle('escolhida',sim);
+    e.firstChild.setAttribute('aria-pressed',sim);
+  }
+  $('acoes').hidden=!escolhida;
+  $('vazia').hidden=estado.fotos.length>0;
+  $('toque').hidden=!estado.fotos.length||!!escolhida;
+}
+
+// ---------- preparar fotos ----------
+function tela(l,a){ const c=document.createElement('canvas'); c.width=l; c.height=a; return c; }
+async function abrir(arquivo){
+  const url=URL.createObjectURL(arquivo), img=new Image();
+  try{
+    await new Promise((ok,nao)=>{ img.onload=ok; img.onerror=nao; img.src=url; });
+    // reduz pela metade varias vezes: fica mais nitido que de uma vez so
+    let l=img.naturalWidth, a=img.naturalHeight, fonte=img;
+    const alvo=Math.min(1,540/Math.min(l,a));
+    const fl=Math.max(1,Math.round(l*alvo)), fa=Math.max(1,Math.round(a*alvo));
+    do{
+      const nl=Math.max(fl,l>>1), na=Math.max(fa,a>>1), c=tela(nl,na), x=c.getContext('2d');
+      x.imageSmoothingQuality='high';
+      x.drawImage(fonte,0,0,l,a,0,0,nl,na);
+      fonte=c; l=nl; a=na;
+    }while(l>fl||a>fa);
+    return fonte;
+  }finally{ URL.revokeObjectURL(url); }
+}
+function pintar(f){
+  const k=LADO/Math.min(f.base.width,f.base.height)*f.zoom, l=f.base.width*k, a=f.base.height*k;
+  f.x=Math.max(-(l-LADO)/2,Math.min((l-LADO)/2,f.x));
+  f.y=Math.max(-(a-LADO)/2,Math.min((a-LADO)/2,f.y));
+  const c=f.canvas.getContext('2d');
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle='#000'; c.fillRect(0,0,LADO,LADO);
+  c.save();
+  c.beginPath(); c.arc(180,180,182,0,7); c.clip();   // os cantos nao aparecem na tela redonda
+  c.imageSmoothingQuality='high';
+  c.drawImage(f.base,(LADO-l)/2+f.x,(LADO-a)/2+f.y,l,a);
+  c.restore();
+}
+function incluir(base){
+  const f={base,canvas:tela(LADO,LADO),x:0,y:0,zoom:1}, e=document.createElement('div');
+  e.className='bola';
+  const z=document.createElement('input'), b=document.createElement('button');
+  z.type='range'; z.min=1; z.max=3; z.step=.05; z.value=1; z.setAttribute('aria-label','Aproximar');
+  z.oninput=()=>{ f.zoom=+z.value; pintar(f); };
+  b.textContent='Tirar';
+  b.onclick=()=>{ novas=novas.filter(o=>o!==f); e.remove(); contar(); };
+  let ult=null;
+  f.canvas.onpointerdown=v=>{ ult=v; f.canvas.setPointerCapture(v.pointerId); };
+  f.canvas.onpointermove=v=>{
+    if(!ult) return;
+    const k=LADO/f.canvas.clientWidth;
+    f.x+=(v.clientX-ult.clientX)*k; f.y+=(v.clientY-ult.clientY)*k; ult=v;
+    pintar(f);
+  };
+  f.canvas.onpointerup=f.canvas.onpointercancel=()=>ult=null;
+  e.append(f.canvas,z,b);
+  f.elemento=e;
+  $('novas').append(e);
+  novas.push(f);
+  pintar(f);
+}
+function contar(){
+  $('preparar').hidden=!novas.length;
+  $('dica').hidden=novas.length>0;
+  $('enviar').textContent=novas.length==1?'Enviar 1 foto':`Enviar ${novas.length} fotos`;
+}
+$('arquivos').onchange=async()=>{
+  const lista=[...$('arquivos').files]; $('arquivos').value='';
+  let ruins=0;
+  for(const [i,a] of lista.entries()){
+    if(lista.length>1) recado(`Abrindo ${i+1} de ${lista.length}…`);
+    try{ incluir(await abrir(a)); }catch{ ruins++; }
+    contar();
+  }
+  if(ruins) recado(`${ruins} arquivo(s) não abriram como foto.`,true);
+  else if(novas.length>estado.cabem) recado(`Cabem só umas ${estado.cabem} fotos. As que passarem não entram.`,true);
+};
+$('desistir').onclick=()=>{ novas=[]; $('novas').replaceChildren(); contar(); };
+const jpeg=(c,q)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+$('enviar').onclick=async()=>{
+  if(ocupado) return;
+  ocupado=true; $('enviar').disabled=$('desistir').disabled=true;
+  const total=novas.length;
+  try{
+    while(novas.length){
+      const f=novas[0];
+      recado(`Enviando ${total-novas.length+1} de ${total}…`);
+      let q=QUALIDADE, b=await jpeg(f.canvas,q);
+      while(b.size>45000&&q>.5) b=await jpeg(f.canvas,q-=.1);
+      const d=new FormData(); d.append('foto',b,'foto.jpg');
+      await pedir('/api/foto',d);
+      novas.shift(); f.elemento.remove(); contar();
+    }
+    recado(total==1?'Foto guardada na bola.':`${total} fotos guardadas na bola.`);
+  }catch(e){ recado(e.message,true); }
+  ocupado=false; $('enviar').disabled=$('desistir').disabled=false;
+  await tentar(ler)();
+};
+
+// ---------- fotos guardadas ----------
+$('mostrar').onclick=tentar(()=>pedir('/api/mostrar',form({n:escolhida})));
+$('apagar').onclick=tentar(async()=>{
+  if(!confirm('Apagar esta foto da bola?')) return;
+  await pedir('/api/apagar',form({n:escolhida}));
+  recado('Foto apagada.');
+  await ler();
+});
+
+// ---------- ajustes: salvam sozinhos ----------
+function valores(){
+  $('tempoV').textContent=$('tempo').value+' s';
+  $('duracaoV').textContent=($('duracao').value/1000).toFixed(1).replace('.',',')+' s';
+  $('brilhoV').textContent=$('brilho').value+'%';
+}
+const salvar=tentar(async dados=>{ await pedir('/api/config',form(dados)); recado('Salvo.'); });
+for(const c of ['tempo','duracao','brilho','rotacao','aleatoria']){
+  $(c).oninput=valores;
+  $(c).onchange=()=>salvar({[c]:$(c).value});
+}
+EFEITOS.forEach((nome,i)=>{
+  const d=document.createElement('div');
+  d.className='linha';
+  d.innerHTML=`<label><input type="checkbox" id="fx${i}">${nome}</label><button aria-label="Testar ${nome}">Testar</button>`;
+  d.querySelector('input').onchange=()=>salvar({efeitos:EFEITOS.reduce((s,_,k)=>s|($('fx'+k).checked<<k),0)});
+  d.querySelector('button').onclick=tentar(()=>pedir('/api/testar',form({efeito:i})));
+  $('efeitos').append(d);
+});
+$('wifi').onsubmit=e=>{ e.preventDefault(); tentar(async()=>{
+  await pedir('/api/wifi',form({nome:$('nome').value,senha:$('senha').value}));
+  $('senha').value='';
+  recado('Salvo. Conecte de novo na rede da bola.');
+})(); };
+$('terminar').onclick=tentar(async()=>{ await pedir('/api/terminar',form({})); recado('Pronto! Feliz Natal.'); });
+
+// enquanto a pagina estiver na frente, a bola mantem o Wi-Fi ligado
+setInterval(()=>{ if(!document.hidden&&!ocupado) fetch('/api/aberta',{method:'POST'}).catch(()=>{}); },15000);
+contar();
+tentar(ler)();
+</script>
+</body>
+</html>
